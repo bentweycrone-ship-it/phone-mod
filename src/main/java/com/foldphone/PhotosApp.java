@@ -81,13 +81,14 @@ class PhotosApp extends App {
     protected void render() {
         title(files.isEmpty() ? "No photos yet" : "Photo " + (index + 1) + "/" + files.size());
         if (loaded) {
-            int dw = w - 6;
-            int dh = Math.min(110, dw * imageHeight / imageWidth);
-            g.blit(RenderPipelines.GUI_TEXTURED, id, x + 3, y + 24, 0, 0, dw, dh,
+            double fit = Math.min((w - 6) / (double) imageWidth, 112.0 / imageHeight);
+            int dw = (int) (imageWidth * fit);
+            int dh = (int) (imageHeight * fit);
+            g.blit(RenderPipelines.GUI_TEXTURED, id, x + (w - dw) / 2, y + 24, 0, 0, dw, dh,
                     imageWidth, imageHeight, imageWidth, imageHeight);
         }
-        button(x + 6, y + 144, 30, 18, "<", 0xFF4A4A55, () -> step(-1));
-        button(x + w / 2 - 24, y + 144, 48, 18, "Delete", 0xFF8B2635, this::delete);
-        button(x + w - 36, y + 144, 30, 18, ">", 0xFF4A4A55, () -> step(1));
+        button(x + 2, y + 144, 26, 18, "<", 0xFF4A4A55, () -> step(-1));
+        button(x + w / 2 - 22, y + 144, 44, 18, "Delete", 0xFF8B2635, this::delete);
+        button(x + w - 28, y + 144, 26, 18, ">", 0xFF4A4A55, () -> step(1));
     }
 }

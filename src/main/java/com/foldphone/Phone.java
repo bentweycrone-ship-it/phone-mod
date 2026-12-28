@@ -21,11 +21,33 @@ public final class Phone {
     private static long takenOutAt;
     private static int selected;
 
+    static final int RAIL = 24;
+    private static boolean split;
+
+    /** Controls down the right side of the screen, plus the fold button under the phone. */
     private static final App CHROME = new App() {
         @Override
         protected void render() {
-            button(x, y, 60, 16, unfolded ? "Fold" : "Unfold", 0xFF4A4A55, () -> unfolded = !unfolded);
-            button(x + 66, y, 40, 16, "Home", 0xFF4A4A55, Phone::home);
+            int rx = x + w - RAIL;
+            g.fill(rx, y, x + w, y + h, 0x66000000);
+            g.fill(rx + 3, y + 3, rx + RAIL - 3, y + 19, 0xAA000000);
+            small(ClockApp.worldTime(), rx + RAIL / 2, y + 8, 0xFFFFFFFF);
+            if (fold == 0) g.fill(rx + 8, y + 24, rx + RAIL - 8, y + 52, 0xFF000000);
+
+            boolean atHome = LEFT.app instanceof HomeApp && !(split && fold == 1);
+            if (atHome) {
+                icon(rx + 3, y + 62, 18, 0xFF4A4A55, Icon.CAMERA, Phone::openCamera);
+                icon(rx + 3, y + 86, 18, 0xFFC2477A, Icon.PHOTOS, () -> LEFT.open(new PhotosApp()));
+                icon(rx + 3, y + 110, 18, 0xFF1F7A45, Icon.CARDS, () -> LEFT.open(new BlackjackApp()));
+                icon(rx + 3, y + 134, 18, 0xFF2D5FA8, Icon.CLOCK, () -> LEFT.open(new ClockApp()));
+            } else {
+                icon(rx + 3, y + 110, 18, 0xFF4A4A55, Icon.HOME, Phone::home);
+            }
+            if (fold == 1) {
+                icon(rx + 3, y + 164, 18, split ? 0xFFB8860B : 0xFF4A4A55, Icon.SPLIT, Phone::toggleSplit);
+            }
+            button(x + w / 2 - 30, y + h + 12, 60, 16, unfolded ? "Fold" : "Unfold", 0xFF4A4A55,
+                    () -> unfolded = !unfolded);
         }
     };
 
@@ -39,15 +61,36 @@ public final class Phone {
         Minecraft.getInstance().options.setCameraType(CameraType.FIRST_PERSON);
     }
 
+    static void openCamera() {
+        Minecraft.getInstance().setScreen(new CameraScreen());
+    }
+
+    static void showPhotos() {
+        LEFT.open(new PhotosApp());
+        selected = 0;
+    }
+
+    static boolean isUnfolded() {
+        return unfolded;
+    }
+
     private static void home() {
         LEFT.open(new HomeApp());
-        if (unfolded) RIGHT.open(new HomeApp());
+        RIGHT.open(new HomeApp());
+        selected = 0;
+    }
+
+    private static void toggleSplit() {
+        split = !split;
+        RIGHT.open(new HomeApp());
         selected = 0;
     }
 
     static void back() {
-        if (unfolded && !(RIGHT.app instanceof HomeApp)) RIGHT.open(new HomeApp());
+        boolean two = split && unfolded;
+        if (two && !(RIGHT.app instanceof HomeApp)) RIGHT.open(new HomeApp());
         else if (!(LEFT.app instanceof HomeApp)) LEFT.open(new HomeApp());
+        else if (two) split = false;
         else out = false;
         selected = 0;
     }
@@ -63,7 +106,7 @@ public final class Phone {
     private static List<App> visible() {
         List<App> apps = new ArrayList<>();
         if (fold == 0 || fold == 1) apps.add(LEFT.app);
-        if (fold == 1) apps.add(RIGHT.app);
+        if (fold == 1 && split) apps.add(RIGHT.app);
         apps.add(CHROME);
         return apps;
     }
@@ -109,17 +152,21 @@ public final class Phone {
         g.fillGradient(left, top, left + screenW, top + PANE_H, 0xFF1B2440, 0xFF4B2A55);
 
         if (fold == 0 || fold == 1) {
-            LEFT.app.draw(g, font, left, top, PANE_W, PANE_H);
-            if (fold == 1) {
-                RIGHT.app.draw(g, font, left + PANE_W, top, PANE_W, PANE_H);
-                g.fill(left + PANE_W - 1, top, left + PANE_W + 1, top + PANE_H, 0x55000000);
+            int room = screenW - RAIL;
+            if (fold == 1 && split) {
+                LEFT.app.draw(g, font, left, top, room / 2, PANE_H);
+                RIGHT.app.draw(g, font, left + room / 2, top, room / 2, PANE_H);
+                g.fill(left + room / 2 - 1, top + 4, left + room / 2 + 1, top + PANE_H - 4, 0xCCFFFFFF);
+            } else {
+                LEFT.app.draw(g, font, left, top, room, PANE_H);
             }
+            CHROME.draw(g, font, left, top, screenW, PANE_H);
         } else {
             int shade = (int) (150 * (1 - eased())) << 24;
             g.fill(left + screenW / 2, top, left + screenW, top + PANE_H, shade);
             g.fill(left + screenW / 2 - 1, top, left + screenW / 2 + 1, top + PANE_H, 0xAA000000);
+            CHROME.draw(g, font, left, top, screenW, PANE_H);
         }
-        CHROME.draw(g, font, left + screenW / 2 - 53, top + PANE_H + 12, 106, 16);
     }
 
     /** How far the take-out spin has got, 0 to 1. */

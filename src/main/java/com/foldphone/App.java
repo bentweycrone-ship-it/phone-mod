@@ -30,6 +30,21 @@ abstract class App {
 
     void close() {}
 
+    /** Text at 70 percent size, centred on cx. */
+    protected void small(String text, int cx, int top, int color) {
+        g.pose().pushMatrix();
+        g.pose().translate(cx, top);
+        g.pose().scale(0.7f, 0.7f);
+        g.drawCenteredString(font, text, 0, 0, color);
+        g.pose().popMatrix();
+    }
+
+    /** A button with one of our own simple pictures on it. */
+    protected void icon(int bx, int by, int size, int color, Icon picture, Runnable action) {
+        button(bx, by, size, size, "", color, action);
+        picture.draw(g, bx + size / 2, by + size / 2, color);
+    }
+
     final int count() {
         return buttons.size();
     }

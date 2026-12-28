@@ -21,12 +21,12 @@ class ClockApp extends App {
         long ms = saved + (running ? System.currentTimeMillis() - startedAt : 0);
         g.drawCenteredString(font, String.format("%02d:%02d.%d", ms / 60000, ms / 1000 % 60, ms / 100 % 10),
                 x + w / 2, y + 60, 0xFFFFD866);
-        button(x + 14, y + 80, 50, 18, running ? "Stop" : "Start", 0xFF2D5FA8, () -> {
+        button(x + 4, y + 80, 46, 18, running ? "Stop" : "Start", 0xFF2D5FA8, () -> {
             if (running) saved += System.currentTimeMillis() - startedAt;
             else startedAt = System.currentTimeMillis();
             running = !running;
         });
-        button(x + w - 64, y + 80, 50, 18, "Reset", 0xFF4A4A55, () -> {
+        button(x + w - 50, y + 80, 46, 18, "Reset", 0xFF4A4A55, () -> {
             saved = 0;
             running = false;
         });

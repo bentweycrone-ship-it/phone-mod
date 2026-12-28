@@ -11,7 +11,7 @@ class BlackjackApp extends App {
     private final List<Integer> dealer = new ArrayList<>();
     private int bet = 10;
     private boolean playing;
-    private String message = "Pick a bet, then Deal";
+    private String message = "Pick a bet";
 
     private static int value(List<Integer> hand) {
         int total = 0;
@@ -101,8 +101,8 @@ class BlackjackApp extends App {
         hand(player, y + 76, false);
         g.drawCenteredString(font, message, x + w / 2, y + 114, 0xFFFFD866);
         if (playing) {
-            button(x + 12, y + 132, 50, 18, "Hit", 0xFF2D5FA8, this::hit);
-            button(x + w - 62, y + 132, 50, 18, "Stand", 0xFF8B2635, this::finish);
+            button(x + 4, y + 132, 46, 18, "Hit", 0xFF2D5FA8, this::hit);
+            button(x + w - 50, y + 132, 46, 18, "Stand", 0xFF8B2635, this::finish);
         } else {
             button(x + 12, y + 132, 20, 18, "-", 0xFF4A4A55, () -> bet = Math.max(5, bet - 5));
             g.drawCenteredString(font, "Bet " + bet, x + w / 2, y + 137, 0xFFFFFFFF);
