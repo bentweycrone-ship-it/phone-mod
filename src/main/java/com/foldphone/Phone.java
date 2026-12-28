@@ -24,27 +24,36 @@ public final class Phone {
     static final int RAIL = 24;
     private static boolean split;
 
-    /** Controls down the right side of the screen, plus the fold button under the phone. */
+    private static boolean showingTwo() {
+        return split && fold == 1;
+    }
+
+    /** Status circle, dock or app controls down the sides, and the fold button under the phone. */
     private static final App CHROME = new App() {
         @Override
         protected void render() {
             int rx = x + w - RAIL;
-            g.fill(rx, y, x + w, y + h, 0x66000000);
-            g.fill(rx + 3, y + 3, rx + RAIL - 3, y + 19, 0xAA000000);
-            small(ClockApp.worldTime(), rx + RAIL / 2, y + 8, 0xFFFFFFFF);
-            if (fold == 0) g.fill(rx + 8, y + 24, rx + RAIL - 8, y + 52, 0xFF000000);
+            Draw.round(g, rx + 4, y + 4, 16, 16, 8, 0xDD000000);
+            g.fill(rx + 8, y + 13, rx + 10, y + 15, 0xFFFFFFFF);
+            g.fill(rx + 11, y + 11, rx + 13, y + 15, 0xFFFFFFFF);
+            g.fill(rx + 14, y + 9, rx + 16, y + 15, 0xFFFFFFFF);
+            small(ClockApp.worldTime(), rx + RAIL / 2, y + 23, 0xFFFFFFFF);
+            Draw.round(g, rx + 8, y + 33, 8, 20, 4, 0xFF000000);
 
-            boolean atHome = LEFT.app instanceof HomeApp && !(split && fold == 1);
-            if (atHome) {
-                icon(rx + 3, y + 62, 18, 0xFF4A4A55, Icon.CAMERA, Phone::openCamera);
-                icon(rx + 3, y + 86, 18, 0xFFC2477A, Icon.PHOTOS, () -> LEFT.open(new PhotosApp()));
-                icon(rx + 3, y + 110, 18, 0xFF1F7A45, Icon.CARDS, () -> LEFT.open(new BlackjackApp()));
-                icon(rx + 3, y + 134, 18, 0xFF2D5FA8, Icon.CLOCK, () -> LEFT.open(new ClockApp()));
+            int dark = 0xCC2A2D38;
+            if (LEFT.app instanceof HomeApp && !showingTwo()) {
+                Draw.round(g, rx + 1, y + 60, RAIL - 2, 76, 9, 0x55FFFFFF);
+                icon(rx + 3, y + 63, 18, 0xFF50535F, Icon.CAMERA, Phone::openCamera);
+                icon(rx + 3, y + 89, 18, 0xFFD0487F, Icon.PHOTOS, () -> LEFT.open(new PhotosApp()));
+                icon(rx + 3, y + 115, 18, 0xFF2D5FA8, Icon.CLOCK, () -> LEFT.open(new ClockApp()));
             } else {
-                icon(rx + 3, y + 110, 18, 0xFF4A4A55, Icon.HOME, Phone::home);
-            }
-            if (fold == 1) {
-                icon(rx + 3, y + 164, 18, split ? 0xFFB8860B : 0xFF4A4A55, Icon.SPLIT, Phone::toggleSplit);
+                Pane right = showingTwo() ? RIGHT : LEFT;
+                icon(rx + 3, y + 92, 18, dark, Icon.BACK, () -> back(right));
+                icon(rx + 3, y + 116, 18, dark, Icon.HOME, Phone::home);
+                if (fold == 1) {
+                    icon(rx + 3, y + 164, 18, split ? 0xFFB8860B : dark, Icon.SPLIT, Phone::toggleSplit);
+                }
+                if (showingTwo()) icon(x + 3, y + 92, 18, dark, Icon.BACK, () -> back(LEFT));
             }
             button(x + w / 2 - 30, y + h + 12, 60, 16, unfolded ? "Fold" : "Unfold", 0xFF4A4A55,
                     () -> unfolded = !unfolded);
@@ -75,6 +84,7 @@ public final class Phone {
     }
 
     private static void home() {
+        split = false;
         LEFT.open(new HomeApp());
         RIGHT.open(new HomeApp());
         selected = 0;
@@ -82,15 +92,31 @@ public final class Phone {
 
     private static void toggleSplit() {
         split = !split;
-        RIGHT.open(new HomeApp());
+        if (split) RIGHT.open(new PickerApp());
+        else if (LEFT.app instanceof PickerApp) home();
+        selected = 0;
+    }
+
+    /** Back button beside one app. In split view it first offers another app, then closes that half. */
+    private static void back(Pane pane) {
+        if (!showingTwo()) {
+            home();
+        } else if (!(pane.app instanceof PickerApp)) {
+            pane.open(new PickerApp());
+        } else {
+            if (pane == LEFT) {
+                App moved = RIGHT.app;
+                RIGHT.app = null;
+                LEFT.open(moved);
+            }
+            toggleSplit();
+        }
         selected = 0;
     }
 
     static void back() {
-        boolean two = split && unfolded;
-        if (two && !(RIGHT.app instanceof HomeApp)) RIGHT.open(new HomeApp());
-        else if (!(LEFT.app instanceof HomeApp)) LEFT.open(new HomeApp());
-        else if (two) split = false;
+        if (split && unfolded) back(RIGHT);
+        else if (!(LEFT.app instanceof HomeApp)) home();
         else out = false;
         selected = 0;
     }
@@ -106,7 +132,7 @@ public final class Phone {
     private static List<App> visible() {
         List<App> apps = new ArrayList<>();
         if (fold == 0 || fold == 1) apps.add(LEFT.app);
-        if (fold == 1 && split) apps.add(RIGHT.app);
+        if (showingTwo()) apps.add(RIGHT.app);
         apps.add(CHROME);
         return apps;
     }
@@ -149,24 +175,25 @@ public final class Phone {
         g.fill(left - 5, top - 7, left + screenW + 5, top + PANE_H + 7, 0xFF8D8A85);
         g.fill(left - 4, top - 4, left + screenW + 4, top + PANE_H + 4, 0xFF050505);
         g.fill(left + screenW + 7, top + 30, left + screenW + 9, top + 60, 0xFF6E6B66);
-        g.fillGradient(left, top, left + screenW, top + PANE_H, 0xFF1B2440, 0xFF4B2A55);
-
-        if (fold == 0 || fold == 1) {
-            int room = screenW - RAIL;
-            if (fold == 1 && split) {
-                LEFT.app.draw(g, font, left, top, room / 2, PANE_H);
-                RIGHT.app.draw(g, font, left + room / 2, top, room / 2, PANE_H);
-                g.fill(left + room / 2 - 1, top + 4, left + room / 2 + 1, top + PANE_H - 4, 0xCCFFFFFF);
-            } else {
-                LEFT.app.draw(g, font, left, top, room, PANE_H);
-            }
-            CHROME.draw(g, font, left, top, screenW, PANE_H);
+        // One wallpaper and one layout across the whole screen, also while it is unfolding.
+        g.enableScissor(left, top, left + screenW, top + PANE_H);
+        Wallpaper.draw(g, Wallpaper.chosen(), left, top, screenW, PANE_H);
+        if (showingTwo()) {
+            int half = screenW / 2;
+            pane(g, font, LEFT.app, left, left + RAIL, top, half, half - RAIL);
+            pane(g, font, RIGHT.app, left + half, left + half, top, half, half - RAIL);
+            g.fill(left + half - 2, top, left + half + 2, top + PANE_H, 0xFF000000);
+            Draw.round(g, left + half - 1, top + PANE_H / 2 - 14, 2, 28, 1, 0xFFAAAAAA);
         } else {
-            int shade = (int) (150 * (1 - eased())) << 24;
-            g.fill(left + screenW / 2, top, left + screenW, top + PANE_H, shade);
-            g.fill(left + screenW / 2 - 1, top, left + screenW / 2 + 1, top + PANE_H, 0xAA000000);
-            CHROME.draw(g, font, left, top, screenW, PANE_H);
+            pane(g, font, LEFT.app, left, left, top, screenW, screenW - RAIL);
         }
+        g.disableScissor();
+        CHROME.draw(g, font, left, top, screenW, PANE_H);
+    }
+
+    private static void pane(GuiGraphics g, Font font, App app, int areaX, int appX, int top, int areaW, int appW) {
+        if (app.background() != 0) g.fill(areaX, top, areaX + areaW, top + PANE_H, app.background());
+        app.draw(g, font, appX, top, appW, PANE_H);
     }
 
     /** How far the take-out spin has got, 0 to 1. */

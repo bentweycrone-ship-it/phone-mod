@@ -78,7 +78,7 @@ class BlackjackApp extends App {
         String[] suits = {"\u2660", "\u2665", "\u2666", "\u2663"};
         int step = cards.size() > 1 ? Math.min(24, (w - 30) / (cards.size() - 1)) : 24;
         for (int i = 0; i < cards.size(); i++) {
-            int cx = x + 4 + i * step;
+            int cx = x + (w - (step * (cards.size() - 1) + 22)) / 2 + i * step;
             boolean hidden = hideSecond && i == 1;
             g.fill(cx, top, cx + 22, top + 30, hidden ? 0xFF8B2635 : 0xFFF5F5F5);
             g.fill(cx, top, cx + 1, top + 30, 0xFF333333);
@@ -92,22 +92,27 @@ class BlackjackApp extends App {
     }
 
     @Override
+    int background() {
+        return 0xFF0F5132;
+    }
+
+    @Override
     protected void render() {
-        g.fill(x, y, x + w, y + h, 0xFF0F5132);
         title("Chips: " + chips);
-        g.drawString(font, "Dealer" + (playing || dealer.isEmpty() ? "" : " " + value(dealer)), x + 4, y + 20, 0xFFCFE8D8, false);
-        hand(dealer, y + 30, playing);
-        g.drawString(font, "You" + (player.isEmpty() ? "" : " " + value(player)), x + 4, y + 66, 0xFFCFE8D8, false);
-        hand(player, y + 76, false);
-        g.drawCenteredString(font, message, x + w / 2, y + 114, 0xFFFFD866);
+        int mid = x + w / 2;
+        g.drawCenteredString(font, "Dealer" + (playing || dealer.isEmpty() ? "" : " " + value(dealer)), mid, y + 22, 0xFFCFE8D8);
+        hand(dealer, y + 32, playing);
+        g.drawCenteredString(font, "You" + (player.isEmpty() ? "" : " " + value(player)), mid, y + 68, 0xFFCFE8D8);
+        hand(player, y + 78, false);
+        g.drawCenteredString(font, message, mid, y + 114, 0xFFFFD866);
         if (playing) {
-            button(x + 4, y + 132, 46, 18, "Hit", 0xFF2D5FA8, this::hit);
-            button(x + w - 50, y + 132, 46, 18, "Stand", 0xFF8B2635, this::finish);
+            button(mid - 50, y + 132, 46, 18, "Hit", 0xFF2D5FA8, this::hit);
+            button(mid + 4, y + 132, 46, 18, "Stand", 0xFF8B2635, this::finish);
         } else {
-            button(x + 12, y + 132, 20, 18, "-", 0xFF4A4A55, () -> bet = Math.max(5, bet - 5));
-            g.drawCenteredString(font, "Bet " + bet, x + w / 2, y + 137, 0xFFFFFFFF);
-            button(x + w - 32, y + 132, 20, 18, "+", 0xFF4A4A55, () -> bet = Math.min(Math.max(5, chips), bet + 5));
-            button(x + w / 2 - 30, y + 154, 60, 16, "Deal", 0xFFB8860B, this::deal);
+            button(mid - 46, y + 132, 20, 18, "-", 0xFF4A4A55, () -> bet = Math.max(5, bet - 5));
+            g.drawCenteredString(font, "Bet " + bet, mid, y + 137, 0xFFFFFFFF);
+            button(mid + 26, y + 132, 20, 18, "+", 0xFF4A4A55, () -> bet = Math.min(Math.max(5, chips), bet + 5));
+            button(mid - 30, y + 156, 60, 18, "Deal", 0xFFB8860B, this::deal);
         }
     }
 }
