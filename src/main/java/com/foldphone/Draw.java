@@ -1,5 +1,6 @@
 package com.foldphone;
 
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class Draw {
@@ -15,5 +16,15 @@ final class Draw {
             g.fill(x + inset, y + h - 1 - i, x + w - inset, y + h - i, color);
         }
         g.fill(x, y + r, x + w, y + h - r, color);
+    }
+
+    /** Scaled text. With centred set, x is the middle of the text. */
+    static void text(GuiGraphics g, Font font, String text, int x, int y, float scale, int color,
+            boolean centred, boolean shadow) {
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(scale, scale);
+        g.drawString(font, text, centred ? -font.width(text) / 2 : 0, 0, color, shadow);
+        g.pose().popMatrix();
     }
 }

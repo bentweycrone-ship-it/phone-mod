@@ -3,16 +3,22 @@ package com.foldphone;
 import net.minecraft.client.Minecraft;
 
 /**
- * Home screen. The page on the right is exactly what the closed phone shows.
- * Unfolding reveals a column of widgets to the left of it.
+ * Home screen. The page on the right is exactly what the closed phone shows: two widgets
+ * over a grid four apps wide. Unfolding reveals larger widgets to the left of it.
  */
 class HomeApp extends App {
     private static final int PAGE = 110;
     private static final int WIDGETS = 134;
+    private final MapView map = new MapView();
 
     @Override
     int background() {
         return 0;
+    }
+
+    @Override
+    int columns() {
+        return 4;
     }
 
     @Override
@@ -23,49 +29,52 @@ class HomeApp extends App {
     }
 
     private void widgets(int left) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
-        boolean ready = w >= PAGE + WIDGETS;
-        int cx = left + 8 + 59;
+        Draw.round(g, left + 10, y + 12, 114, 42, 8, 0xFFE0506E);
+        Icon.MUSIC.draw(g, left + 16, y + 18, 30);
+        Draw.text(g, font, MusicApp.playing() ? "NOW PLAYING" : "MUSIC DISC", left + 52, y + 18, 0.55f,
+                0xFFFFD6DE, false, false);
+        Draw.text(g, font, MusicApp.title(), left + 52, y + 26, 0.9f, 0xFFFFFFFF, false, true);
+        button(left + 52, y + 37, 36, 13, MusicApp.playing() ? "Stop" : "Play", 0x66FFFFFF, MusicApp::toggle);
+        hit(left + 10, y + 12, 40, 42, () -> pane.open(new MusicApp()));
+        caption("Music", left + 67, y + 56);
 
-        card(left + 8, y + 8, 118, 64);
-        WeatherApp.picture(g, left + 32, y + 34);
-        small(WeatherApp.describe(), left + 84, y + 26, 0xFFFFFFFF);
-        small(WeatherApp.nextChange(), left + 84, y + 40, 0xFFBFD0FF);
-        small("Weather", cx, y + 60, 0xFFBFD0FF);
-        if (ready) hit(left + 8, y + 8, 118, 64, () -> pane.open(new WeatherApp()));
-
-        card(left + 8, y + 78, 118, 50);
-        small("Facing " + mc.player.getDirection().getName(), cx, y + 87, 0xFFBFD0FF);
-        big(mc.player.blockPosition().getX() + " " + mc.player.blockPosition().getY() + " "
-                + mc.player.blockPosition().getZ(), cx, y + 101, 1, 0xFFFFFFFF);
-        small("Position", cx, y + 117, 0xFFBFD0FF);
-        if (ready) hit(left + 8, y + 78, 118, 50, () -> pane.open(new CompassApp()));
-
-        card(left + 8, y + 134, 118, 48);
-        bar(left + 18, y + 144, "Health", mc.player.getHealth() / mc.player.getMaxHealth(), 0xFFFF5A68);
-        bar(left + 18, y + 163, "Food", mc.player.getFoodData().getFoodLevel() / 20f, 0xFFFFB347);
-    }
-
-    private void bar(int left, int top, String name, float amount, int color) {
-        small(name, left + 14, top, 0xFFFFFFFF);
-        Draw.round(g, left + 34, top, 64, 6, 3, 0x66FFFFFF);
-        int filled = Math.round(64 * Math.max(0, Math.min(1, amount)));
-        if (filled > 0) Draw.round(g, left + 34, top, filled, 6, 3, color);
+        CalendarApp.card(g, font, left + 10, y + 66, 114, 106);
+        hit(left + 10, y + 66, 114, 106, () -> pane.open(new CalendarApp()));
+        caption("Calendar", left + 67, y + 175);
     }
 
     private void page(int left) {
-        Minecraft mc = Minecraft.getInstance();
-        big(ClockApp.worldTime(), left + PAGE / 2, y + 14, 2.4f, 0xFFFFFFFF);
-        small("Day " + (mc.level == null ? 0 : mc.level.getDayTime() / 24000 + 1), left + PAGE / 2, y + 37, 0xFFFFFFFF);
-        app(left + 18, y + 62, 0xFF1F8A4C, Icon.CARDS, "Blackjack", () -> pane.open(new BlackjackApp()));
-        app(left + 64, y + 62, 0xFF3D8BE0, Icon.WEATHER, "Weather", () -> pane.open(new WeatherApp()));
-        app(left + 18, y + 108, 0xFF3A3F4D, Icon.COMPASS, "Compass", () -> pane.open(new CompassApp()));
-        app(left + 64, y + 108, 0xFF7C808C, Icon.SETTINGS, "Settings", () -> pane.open(new SettingsApp()));
+        weather(left + 7, y + 12);
+        caption("Weather", left + 30, y + 56);
+        map.draw(g, left + 57, y + 12, 46, 42, 2, 2);
+        hit(left + 57, y + 12, 46, 42, () -> pane.open(new MapApp()));
+        caption("Map", left + 80, y + 56);
+
+        for (int i = 0; i < Apps.GRID.length; i++) {
+            Apps app = Apps.GRID[i];
+            int ix = left + 7 + (i % 4) * 26;
+            int iy = y + 66 + (i / 4) * 28;
+            icon(ix, iy, 18, app.icon, () -> app.open(pane));
+            caption(app.label, ix + 9, iy + 20);
+        }
+        Draw.round(g, left + PAGE / 2 - 5, y + 182, 4, 4, 2, 0xFFFFFFFF);
+        Draw.round(g, left + PAGE / 2 + 2, y + 182, 4, 4, 2, 0x66FFFFFF);
     }
 
-    private void app(int left, int top, int color, Icon picture, String name, Runnable action) {
-        icon(left, top, 28, color, picture, action);
-        small(name, left + 14, top + 32, 0xFFFFFFFF);
+    private void weather(int left, int top) {
+        Minecraft mc = Minecraft.getInstance();
+        Draw.round(g, left, top, 46, 42, 7, 0xFF2F66B8);
+        if (mc.level == null || mc.player == null) return;
+        String biome = mc.level.getBiome(mc.player.blockPosition()).unwrapKey()
+                .map(key -> key.identifier().getPath().replace('_', ' ')).orElse("here");
+        String name = biome.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + biome.substring(1);
+        Draw.text(g, font, font.plainSubstrByWidth(name, 70), left + 4, top + 4, 0.55f, 0xFFFFFFFF, false, false);
+        g.pose().pushMatrix();
+        g.pose().translate(left + 23, top + 21);
+        g.pose().scale(0.6f, 0.6f);
+        WeatherApp.picture(g, 0, 0);
+        g.pose().popMatrix();
+        Draw.text(g, font, WeatherApp.describe(), left + 4, top + 34, 0.55f, 0xFFFFFFFF, false, false);
+        hit(left, top, 46, 42, () -> pane.open(new WeatherApp()));
     }
 }

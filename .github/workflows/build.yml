@@ -24,6 +24,7 @@ jobs:
           for jar in $(find ~/.gradle .gradle -name '*.jar' -path '*minecraft*' 2>/dev/null); do
             if unzip -l "$jar" | grep -q 'net/minecraft/client/MouseHandler.class'; then
               javap -p -cp "$jar" net.minecraft.client.MouseHandler net.minecraft.client.renderer.ItemInHandRenderer net.minecraft.client.renderer.GameRenderer | grep -E 'getFov|onScroll|onButton|onPress|renderHandsWithItems'
+              javap -c -p -cp "$jar" net.minecraft.client.gui.GuiGraphics | grep -A22 'public void enableScissor(int'
               break
             fi
           done

@@ -6,8 +6,12 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Phone in the middle of the screen with a normal mouse cursor. */
+/** Phone enlarged in the middle of the screen with a normal mouse cursor. */
 public class ExpandedScreen extends Screen {
+    private float scale = 1;
+    private float left;
+    private float top;
+
     public ExpandedScreen() {
         super(Component.literal("Phone"));
     }
@@ -24,12 +28,19 @@ public class ExpandedScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        Phone.draw(g, font, (width - Phone.screenWidth()) / 2, Math.max(8, (height - Phone.TOTAL_H) / 2));
+        scale = Math.min(1.75f, Math.min((height - 12f) / Phone.TOTAL_H, (width - 30f) / (Phone.PANE_W * 2)));
+        left = (width - Phone.screenWidth() * scale) / 2;
+        top = (height - Phone.TOTAL_H * scale) / 2 + 7 * scale;
+        g.pose().pushMatrix();
+        g.pose().translate(left, top);
+        g.pose().scale(scale, scale);
+        Phone.draw(g, font, 0, 0);
+        g.pose().popMatrix();
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) return Phone.click(event.x(), event.y());
+        if (event.button() == 0) return Phone.click((event.x() - left) / scale, (event.y() - top) / scale);
         if (event.button() == 1) {
             Phone.back();
             if (!Phone.out) onClose();
@@ -45,6 +56,7 @@ public class ExpandedScreen extends Screen {
             onClose();
             return true;
         }
+        if (Phone.key(event.key(), false)) return true;
         return super.keyPressed(event);
     }
 }

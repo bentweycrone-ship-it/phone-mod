@@ -42,7 +42,7 @@ public class CameraScreen extends Screen {
                     () -> timerSetting = timerSetting == 0 ? 3 : timerSetting == 3 ? 10 : 0);
             button(rx + 2, y + 80, 26, 26, "\u25CF", 0xFFE0E0E0, CameraScreen.this::shoot);
             button(rx + 4, y + 120, 22, 18, "#", grid ? 0xFFB8860B : 0xFF333333, () -> grid = !grid);
-            icon(rx + 6, y + 142, 18, 0xFFC2477A, Icon.PHOTOS, () -> {
+            icon(rx + 6, y + 142, 18, Icon.PHOTOS, () -> {
                 Phone.showPhotos();
                 CameraScreen.this.onClose();
             });
