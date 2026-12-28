@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "com.foldphone.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["ItemInHandRendererMixin", "MouseHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

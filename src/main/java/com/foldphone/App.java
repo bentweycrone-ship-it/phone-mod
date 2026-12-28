@@ -30,6 +30,23 @@ abstract class App {
 
     void close() {}
 
+    final int count() {
+        return buttons.size();
+    }
+
+    final void press(int i) {
+        buttons.get(i).action.run();
+    }
+
+    /** White outline around the button the scroll wheel is on. */
+    final void highlight(GuiGraphics g, int i) {
+        Button b = buttons.get(i);
+        g.fill(b.x - 2, b.y - 2, b.x + b.w + 2, b.y - 1, 0xFFFFFFFF);
+        g.fill(b.x - 2, b.y + b.h + 1, b.x + b.w + 2, b.y + b.h + 2, 0xFFFFFFFF);
+        g.fill(b.x - 2, b.y - 1, b.x - 1, b.y + b.h + 1, 0xFFFFFFFF);
+        g.fill(b.x + b.w + 1, b.y - 1, b.x + b.w + 2, b.y + b.h + 1, 0xFFFFFFFF);
+    }
+
     protected void button(int bx, int by, int bw, int bh, String label, int color, Runnable action) {
         g.fill(bx + 1, by, bx + bw - 1, by + bh, color);
         g.fill(bx, by + 1, bx + bw, by + bh - 1, color);

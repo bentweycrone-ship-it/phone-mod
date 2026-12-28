@@ -134,7 +134,7 @@ public class CameraScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(new PhoneScreen());
+        minecraft.setScreen(null);
     }
 
     @Override
