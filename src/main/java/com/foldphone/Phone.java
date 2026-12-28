@@ -122,29 +122,29 @@ public final class Phone {
         CHROME.draw(g, font, left + screenW / 2 - 53, top + PANE_H + 12, 106, 16);
     }
 
+    /** How far the take-out spin has got, 0 to 1. */
+    static float takeOut() {
+        float t = Math.min(1, (System.currentTimeMillis() - takenOutAt) / 500f);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** Held position in GUI pixels: left and top of the screen, then its scale. */
+    static float[] held(int guiWidth, int guiHeight) {
+        float scale = Math.min(0.75f, guiHeight * 0.75f / TOTAL_H);
+        float left = guiWidth - (screenWidth() + 40) * scale;
+        float top = guiHeight - (TOTAL_H + 10) * scale + (1 - takeOut()) * TOTAL_H * scale;
+        return new float[] {left, top, scale};
+    }
+
     static void drawHeld(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
-        if (!out || mc.screen != null || mc.options.hideGui) return;
-        float scale = Math.min(0.8f, g.guiHeight() * 0.8f / TOTAL_H);
-        float rise = 1 - Math.min(1, (System.currentTimeMillis() - takenOutAt) / 250f);
-        int screenW = screenWidth();
+        if (!out || mc.screen != null || mc.options.hideGui || takeOut() < 1) return;
+        float[] at = held(g.guiWidth(), g.guiHeight());
 
         g.pose().pushMatrix();
-        g.pose().translate(g.guiWidth() - (screenW + 40) * scale,
-                g.guiHeight() - (TOTAL_H + 14) * scale + rise * TOTAL_H * scale);
-        g.pose().scale(scale, scale);
-        g.pose().rotate(-0.05f);
-
-        // Arm coming up from the corner, behind the phone.
-        g.fill(screenW - 30, PANE_H - 40, screenW + 36, TOTAL_H + 80, 0xFFB4826A);
-        g.fill(screenW + 18, PANE_H - 40, screenW + 36, TOTAL_H + 80, 0xFF9A6C57);
+        g.pose().translate(at[0], at[1]);
+        g.pose().scale(at[2], at[2]);
         draw(g, mc.font, 0, 0);
-        // Fingers wrapped round the right edge.
-        for (int i = 0; i < 4; i++) {
-            int fy = 92 + i * 22;
-            g.fill(screenW + 2, fy, screenW + 16, fy + 19, 0xFFC2917A);
-            g.fill(screenW + 2, fy + 16, screenW + 16, fy + 19, 0xFF9A6C57);
-        }
 
         int i = total() == 0 ? 0 : Math.floorMod(selected, total());
         for (App app : visible()) {
@@ -155,5 +155,9 @@ public final class Phone {
             i -= app.count();
         }
         g.pose().popMatrix();
+    }
+
+    static float openAmount() {
+        return eased();
     }
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "foldphone",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "FoldPhone",
   "description": "A folding phone with a camera, photos, blackjack and a clock. Press B.",
   "environment": "client",
